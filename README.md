@@ -1,56 +1,102 @@
 # Brute-Force Log Analyser
 
-## What it is
-A Java command-line tool that reads a Linux `auth.log`, finds IPs making many
-failed SSH logins, and raises an alert if one of them then gets in.
+<dr>
 
-## How data flows
-auth.log → LogParser → LoginEvent[] → Analyser → ReportGenerator → report
-(Main connects the steps)
+- **Authors:** [Your name] (Software Engineering), [Friend's name] (Cyber Security)
+- **Language:** Java
 
-## Current files
-| File | What it does | Status |
+## 1. Overview
+<br>
+A command-line program that reads a Linux SSH login log (auth.log), detects brute-force attacks and password spraying, and raises an alert when an attacker appears to have logged in successfully.
+
+<br>
+
+| Class | Purpose |
+|---|---|
+| Main | Runs the program and connects the other classes |
+| LogParser | Reads the log and turns login lines into LoginEvent objects |
+| LoginEvent | Stores one attempt: time, IP, username, success or fail |
+| Analyser | Counts and sorts failures per IP, finds success after failures |
+| DetectionRules | Time-window brute force, password spraying and severity |
+| ReportGenerator | Prints the report and saves it as Markdown |
+
+<br>
+
+###### How all the classes connect with each other :
+LogParser turns the log file into LoginEvent objects. Analyser counts and sorts them, DetectionRules judges each IP's activity, and ReportGenerator combines both results into the report. Main passes the data between them.
+
+<br>
+
+## 2. Folder structure
+```
+brute-force-log-analyser/
+├── README.md
+├── .gitignore
+├── auth.log        test log file
+├── src/            Java source code
+├── out/            compiled .class files (created when compiling)
+├── test/           tests
+├── lib/            external libraries
+└── logs/           [describe what goes here]
+```
+
+## 3. How to compile and run
+
+Requires JDK 11 or newer. Run these from the root folder.
+
+<br>
+
++ -d out : put compiled .class files in the "out" folder
+```
+javac -encoding UTF-8 -d out src/*.java
+```
+
++ -cp out : tell Java to look for the classes in "out"
+```
+java -cp out Main auth.log
+```
+
+## 4. Command options
+
+| Command | Result |
+|---|---|
+| `java -cp out Main auth.log` | Prints the report in the terminal |
+| `java -cp out Main auth.log report.md` | Prints the report and saves it to report.md |
+
+## 5. Expected results (auth.log)
+
+| IP | Flags | What it shows |
 |---|---|---|
-| LoginEvent.java | Holds one attempt: time, IP, username, success/fail. Rejects empty values | Written |
-| LogParser.java | Reads the file, uses a regex to pick out Failed/Accepted password lines, skips the rest | Written |
-| Analyser.java | Counts failures per IP, insertion sort, threshold flagging, usernames tried, success-after-failure alert | Written |
-| auth.log | Test data: normal activity, several attack patterns, one bad line | Ready |
+| 185.220.101.4 | Brute force, High volume | Fast attack on a few usernames |
+| 103.21.4.9 | Brute force, High volume, Password spray | Many different usernames |
+| 45.33.12.88 | High volume | Slower attack that ends in a successful login as ubuntu |
+| 91.240.118.5 | High volume | One attempt about every 10 minutes |
 
-## Still to do
-- [ ] Compile and run the existing code
-- [ ] Main.java: take file name (and optional threshold), handle errors
-- [ ] ReportGenerator.java: print the report, save to file
-- [ ] Unit tests for LogParser and Analyser
-- [ ] README with how to run, and sample output
+## 6. Data
 
-## Expected result on our auth.log (threshold 10)
-- 4 suspicious IPs: 185.220.101.4, 45.33.12.88, 103.21.4.9, 91.240.118.5
-- 1 alert: 45.33.12.88 logged in as "ubuntu" after many failures
-- No alert for 192.168.1.22 (one mistyped password, then success)
+- **Source:** `auth.log` is a test log containing normal activity, several attack patterns and an invalid line.
+- **Private addresses:** 192.168.x.x entries represent normal local users.
 
-## Known gaps in the current code
-- Ignores "Accepted publickey", so a key-based login after failures is missed
-- Only reads "Dec 15 23:40:12" timestamps; many newer systems write ISO dates
-- Only matches `sshd[...]`, not `sshd-session[...]` used by newer OpenSSH
-- No time window: failures are counted across the whole file
+## 7. Design summary
 
-## Work split
-| Area | SWE (me) | Cyber (friend) |
-|---|---|---|
-| Build | Main, ReportGenerator | Fix the parser gaps above |
-| Tests | Analyser tests | LogParser tests, new attack samples |
-| Extension | CSV export | Time-window detection |
-| Docs | Design and how to run | Threat explanation and detection rules |
-| Review | Reviews friend's code | Reviews my code |
+- **Parsing:** a regular expression picks out "Failed password" and "Accepted password" lines. Other lines are skipped.
+- **Counting:** hash table (IP → number of failures).
+- **Sorting:** insertion sort, most failures first.
+- **Brute force:** sliding window, 10 or more failures within 60 seconds.
+- **High volume:** 10 or more failures across the whole log.
+- **Password spraying:** failures against 5 or more different usernames.
+- **Severity:** based on peak failures in 60 seconds. HIGH at 50+, MEDIUM at 20+, otherwise LOW.
 
-## How we both get credit
-- One GitHub repo, each committing from our own account
-- One branch per task, merged by pull request after the other reviews it
-- README "Contributions" section listing who did what, including the existing files
-- Each of us can explain the whole program, not only our part
+## 8. Contributions
 
-## Order
-1. Run the existing code and set up the repo (together)
-2. Main + ReportGenerator, and parser tests (in parallel)
-3. Analyser tests and parser fixes
-4. Extensions
+| Name | Work done |
+|---|---|
+| Dulina Nimadith |  ADDDD at the end  |
+| Shanaya Nayan |  ADDDDDD at the end  |
+
+## 9. Known limitations
+
+- "Accepted publickey" logins are not detected.
+- Only timestamps like "Dec 15 23:40:12" are supported, not ISO dates.
+- Lines from `sshd-session` (newer OpenSSH) are skipped.
+- Severity only reflects speed, so a slow attack that succeeds is still rated LOW.
