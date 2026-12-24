@@ -31,16 +31,18 @@ public class Main
                 // 4. Always print to the terminal
                 report.printReport();
 
-                // 5. Show a popup for each IP that had a successful login after many failures
-                AlertPopup.show(analyser.detectSuccessAfterFailures()); 
+
 
                 
-                // 6. Save as Markdown only if a file name was given
+                // 5. Save as Markdown only if a file name was given
                 if (args.length == 2)
                 {
                     report.saveMarkdown(args[1]);
                     System.out.println("Report saved to " + args[1]);
                 }
+
+                // 6. Show a popup for each IP that had a successful login after many failures
+                AlertPopup.show(analyser.detectSuccessAfterFailures()); 
 
 
             }
