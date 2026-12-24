@@ -151,7 +151,7 @@ We only ran attacks against our own virtual machine, and the test account gets d
 | Name | Work done |
 |---|---|
 | Dulina Nimadith |  ADDDD at the end  |
-| Shanaya Nayan |  ADDDDDD at the end  |
+| Shanaya Nayan | Wrote DetectionRules (the detection logic: sliding window brute force, password spraying, severity) and ReportGenerator (terminal and Markdown reports). Wrote the unit tests for DetectionRules and LogParser. Set up the Ubuntu VM lab (SSH, Hydra, test account), ran the attacks and tested the tool on the real logs, including the two VM cross-machine test. Wrote the Security section of the README with the MITRE ATT&CK mapping. Set up branch protection and reviewed code. |
 
 ## 10. Known limitations
 
