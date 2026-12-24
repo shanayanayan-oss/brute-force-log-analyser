@@ -142,6 +142,31 @@ Things we noticed:
 * One line in the log was full of null bytes. The parser skipped it and kept going.
 * Lines from `sudo` that mention "Failed password" aren't real login attempts, and the parser ignored them like it should.
 
+### Cross-machine test
+
+We also ran it as a proper attack between two separate machines, not just the VM attacking itself. We set up a second Ubuntu VM as the attacker and put both on a private network. The attacker (10.0.2.3) brute forced the victim account on the target VM over SSH, and the monitor on the target caught it.
+
+This run was cleaner because the attacker had its own address, so only "victim" showed under users tried and the numbers weren't mixed in with our own logins. The report is in [`logs/hydra_report_remote.md`](logs/hydra_report_remote.md).
+
+### How to read the report
+
+The report has three parts.
+
+**Summary** (the first table) gives a quick overview:
+* Total failed logins: how many failed SSH logins were in the log
+* Suspicious IPs: how many addresses got flagged
+* Successful logins after failures: how many possible break-ins were found
+
+**Suspicious IPs** (the main table) has one row per flagged address:
+* IP: where the attempts came from
+* Failures: total failed logins from that address
+* Peak in 60s: the most failures it made inside any 60 second window, so how fast it was hammering the login
+* Severity: how serious it is (LOW, MEDIUM or HIGH), based on that peak
+* Flags: which rules it tripped (Brute force, High volume, Password spray)
+* Users tried: the accounts it went after
+
+**Alerts** is the part that matters most. A line appears here when an address logged in successfully after many failures, meaning the attack may have worked. It names the address, the account, and how many failures came before the login.
+
 ### Testing responsibly
 
 We only ran attacks against our own virtual machine, and the test account gets deleted afterwards. Don't use tools like Hydra on systems you don't own or don't have permission to test.
